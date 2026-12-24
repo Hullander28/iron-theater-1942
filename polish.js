@@ -37,8 +37,8 @@ const SFX=(()=>{let ctx=null,master=null,musicGain=null,noise=null,music=null;
 window.SFX=SFX;
 ['pointerdown','touchstart','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const c=SFX.init();if(c&&c.state!=='running')c.resume();SFX.startMusic()},{passive:true}));
 function soundUI(){const el=$('sndpop');el.style.display=el.style.display==='flex'?'none':'flex';el.innerHTML=`<b>Sound</b><label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="${SFX.st.vol}" style="width:150px"></label>
-  <label><input type="checkbox" id="mute" ${SFX.st.mute?'checked':''} style="width:auto"> Mute all</label><label><input type="checkbox" id="lowfx" ${document.documentElement.classList.contains('lowfx')?'checked':''} style="width:auto"> Low graphics (faster)</label><label><input type="checkbox" id="cfm" ${localStorage.getItem('it-confirm')!=='0'?'checked':''} style="width:auto"> Confirm moves</label><label><input type="checkbox" id="mus" ${SFX.st.music?'checked':''} style="width:auto"> Ambient music</label><button class="sm" id="sndx">Close</button>`;
-  $('vol').oninput=e=>{SFX.st.vol=+e.target.value;SFX.apply();sndBtn()};$('cfm').onchange=e=>{localStorage.setItem('it-confirm',e.target.checked?'1':'0');ui.mv=null;if(S)render()};$('lowfx').onchange=e=>{document.documentElement.classList.toggle('lowfx',e.target.checked);localStorage.setItem('it-gfx',e.target.checked?'low':'high')};$('mute').onchange=e=>{SFX.st.mute=e.target.checked;SFX.apply();sndBtn()};$('mus').onchange=e=>{SFX.st.music=e.target.checked;SFX.init();SFX.startMusic();SFX.apply()};$('sndx').onclick=()=>el.style.display='none'}
+  <label><input type="checkbox" id="mute" ${SFX.st.mute?'checked':''} style="width:auto"> Mute all</label><label><input type="checkbox" id="lowfx" ${document.documentElement.classList.contains('lowfx')?'checked':''} style="width:auto"> Low graphics (faster)</label><label><input type="checkbox" id="cfm" ${localStorage.getItem('it-confirm')!=='0'?'checked':''} style="width:auto"> Confirm moves</label><label><input type="checkbox" id="fastai2" ${localStorage.getItem('it-fast-ai')==='1'?'checked':''} style="width:auto"> Fast AI (skip battle cutscenes)</label><label><input type="checkbox" id="mus" ${SFX.st.music?'checked':''} style="width:auto"> Ambient music</label><button class="sm" id="sndx">Close</button>`;
+  $('vol').oninput=e=>{SFX.st.vol=+e.target.value;SFX.apply();sndBtn()};$('cfm').onchange=e=>{localStorage.setItem('it-confirm',e.target.checked?'1':'0');ui.mv=null;if(S)render()};$('lowfx').onchange=e=>{document.documentElement.classList.toggle('lowfx',e.target.checked);localStorage.setItem('it-gfx',e.target.checked?'low':'high')};$('mute').onchange=e=>{SFX.st.mute=e.target.checked;SFX.apply();sndBtn()};$('mus').onchange=e=>{SFX.st.music=e.target.checked;SFX.init();SFX.startMusic();SFX.apply()};$('fastai2').onchange=e=>{localStorage.setItem('it-fast-ai',e.target.checked?'1':'0');const fa=$('fastai');if(fa)fa.checked=e.target.checked};$('sndx').onclick=()=>el.style.display='none'}
 function sndBtn(){$('snd').textContent=SFX.st.mute||SFX.st.vol==0?'🔇':'🔊'}
 $('snd').onclick=soundUI;sndBtn();
 let lastFxK=null,lastSndK=null;
@@ -91,14 +91,14 @@ let zr=0;window.onZoom=()=>{cancelAnimationFrame(zr);zr=requestAnimationFrame(()
       const z=Math.max(fitZoom(),Math.min(8000,g.z0*d/g.d0));g.z=z;g.c1=c;const s=z/g.z0;const tx=c.x+g.sl-g.X*g.z0*s,ty=c.y+g.st-g.Y*g.z0*s;
       M.style.transformOrigin='0 0';M.style.willChange='transform';M.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${s})`;}},{passive:false});
   w.addEventListener('touchend',e=>{e.preventDefault();if(!g)return;
-    if(g.mode==='pinch'){if(e.touches.length===0||e.touches.length===1){M.style.transform='';M.style.willChange='';zoom=g.z;localStorage.setItem('it-zoom2',zoom);M.style.width=zoom+'px';w.scrollLeft=g.X*zoom-g.c1.x;w.scrollTop=g.Y*zoom-g.c1.y;g=null;window.onZoom()}return}
+    if(g.mode==='pinch'){if(e.touches.length===0||e.touches.length===1){M.style.transform='';M.style.willChange='';zoom=g.z;if(zoom>fitZoom()+4)localStorage.setItem('it-zoom2',zoom);M.style.width=zoom+'px';w.scrollLeft=g.X*zoom-g.c1.x;w.scrollTop=g.Y*zoom-g.c1.y;g=null;window.onZoom()}return}
     if(g.mode==='one'&&e.touches.length===0){const tapOK=!g.moved&&Date.now()-g.t0<600;const cx=g.cx,cy=g.cy,p={x:g.x0,y:g.y0};g=null;if(!tapOK)return;
       const now=Date.now();if(lastTap&&now-lastTap.t<320&&Math.hypot(cx-lastTap.x,cy-lastTap.y)<30){lastTap=null;setZoom(zoom*2,p.x,p.y);return}
       lastTap={t:now,x:cx,y:cy};window.__touchTap=now;mapTap(document.elementFromPoint(cx,cy))}},{passive:false});
   w.addEventListener('touchcancel',()=>{M.style.transform='';g=null});
   ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   w.addEventListener('dblclick',e=>{const r=w.getBoundingClientRect();setZoom(zoom*2,e.clientX-r.left,e.clientY-r.top)})})();
-function fitMap(){setZoom(fitZoom());const w=$('wrap');w.scrollLeft=0;w.scrollTop=Math.max(0,(zoom*MAP.H/MAP.W-w.clientHeight)/2)}
+function fitMap(){setZoom(fitZoom(),null,null,false);const w=$('wrap');w.scrollLeft=Math.max(0,(zoom-w.clientWidth)/2);w.scrollTop=Math.max(0,(zoom*MAP.H/MAP.W-w.clientHeight)/2)}
 $('fit').onclick=fitMap;
 // ---------- battle board ----------
 const DIEPIPS={1:[[50,50]],2:[[25,25],[75,75]],3:[[25,25],[50,50],[75,75]],4:[[25,25],[75,25],[25,75],[75,75]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]],6:[[25,22],[75,22],[25,50],[75,50],[25,78],[75,78]]};
@@ -134,13 +134,15 @@ const TUT=[
  {ph:'mobilize',txt:'<b>Mobilize</b>: new units appear at your factories. Tap <b>Russia</b> to place them, or tap <b>Auto-place & end turn</b>.',terr:'Russia',hl:'#bar button',done:()=>S.cur!==0},
  {ph:null,txt:'<b>Income</b>: you collected IPC for every territory you hold (see the log). The AI powers now take their turns; when it is your turn again a <b>turn summary</b> shows what they did. Good luck!',final:true}];
 let tutI=-1;
-function tutStart(){$('tut').dataset.i='';localStorage.removeItem('it-save');tutI=0;S=null;net.role='local';const ctrl=['human','ai','ai','ai','ai'];newGame(ctrl,{lvl:[1,0,0,0,0],limit:40});S.tut=1;S.choose=false;$('menu').style.display='none';commit();setTimeout(()=>centerOn(IDX('West Russia')),50)}
+function tutStart(){const had=localStorage.getItem('it-save');
+  if(had){if(!confirm('Start the guided first game? Your saved campaign will be kept, and Continue Saved will still load it afterwards.'))return;localStorage.setItem('it-save-bak',had)}
+  $('tut').dataset.i='';tutI=0;S=null;net.role='local';const ctrl=['human','ai','ai','ai','ai'];newGame(ctrl,{lvl:[1,0,0,0,0],limit:40});S.tut=1;S.tutHold=!!had;S.choose=false;$('menu').style.display='none';commit();setTimeout(()=>centerOn(IDX('West Russia')),50)}
 function tutRender(){const el=$('tut');document.querySelectorAll('.tut-hl').forEach(x=>x.classList.remove('tut-hl'));if(!S||!S.tut||tutI<0||tutI>=TUT.length){el.style.display='none';return}
   let st=TUT[tutI];while(!st.final&&st.done()){tutI++;st=TUT[tutI]}
   el.style.display='block';if(el.dataset.i!=String(tutI)){el.dataset.i=tutI;el.innerHTML=`<div class="tstep">Guided game · step ${tutI+1}/${TUT.length}</div><div>${st.txt}</div><div style="display:flex;gap:6px;margin-top:6px">${st.final?'<button class="sm" id="tutdone">Finish tutorial</button>':'<button class="sm" id="tutskip">Skip tutorial</button>'}</div>`}
   if(st.hl&&S.cur===0){const t=document.querySelector(st.hl);t&&t.classList.add('tut-hl')}
   if(st.terr&&S.cur===0){const l=IDX(st.terr);const hl=$('hl');if(hl)hl.insertAdjacentHTML('beforeend',`<path class="tutpulse" d="${LOC[l].d}" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="4"/>`)}
-  const end=()=>{tutI=-1;el.dataset.i='';S.tut=0;localStorage.setItem('it-tut-done','1');save();el.style.display='none';render()};const a=$('tutskip'),b=$('tutdone');if(a)a.onclick=end;if(b)b.onclick=end}
+  const end=()=>{tutI=-1;el.dataset.i='';S.tut=0;localStorage.setItem('it-tut-done','1');if(!S.tutHold)save();el.style.display='none';render()};const a=$('tutskip'),b=$('tutdone');if(a)a.onclick=end;if(b)b.onclick=end}
 $('tutbtn').onclick=tutStart;
 // ---------- turn summary ----------
 let recapShown={};
@@ -189,7 +191,10 @@ function railUpdate(){if(!S||!LMQ.matches)return;const p=S.cur;$('who').innerHTM
   const key=[S.phase,p,ui.sel,!!S.pend,me].join(':');if(key!==drawerKey){drawerKey=key;setDrawer(want,selOnly());if(peekMode)requestAnimationFrame(keepVisible)}
   if(peekMode||drawerOpen)$('peek').querySelector('.tx').innerHTML=ui.mv?`<b>${ui.mv.atk?'⚔ Attack':'➜ Move'} ${ui.mv.n}</b> unit(s)<br>${LOC[ui.mv.from].n} → <b>${LOC[ui.mv.to].n}</b>`:selOnly()?peekText():'Orders — tap ▼ to close';}
 LMQ.addEventListener&&LMQ.addEventListener('change',()=>{drawerKey=null;setTimeout(()=>{window.onZoom&&onZoom();if(S)render()},120)});
-const _render2=render;render=function(){_render2();railUpdate()};
+let batFocus=null;
+const _render2=render;render=function(){_render2();railUpdate();
+  if(S&&S.phase==='battle'){const l=ui.bat!=null&&S.battles.includes(ui.bat)?ui.bat:S.battles[0];const key=l+':'+(drawerOpen?1:0)+':'+(peekMode?1:0);if(l!=null&&batFocus!==key){batFocus=key;requestAnimationFrame(()=>requestAnimationFrame(()=>centerOn(l)))}}
+  else batFocus=null};
 
 // ---------- undo button on rail, away banner, turn alerts ----------
 $('und').onclick=()=>{if(typeof canUndo==='function'&&canUndo()&&canAct()){ui.mv=null;ui.sel=-1;ui.pick={};doAct({t:'undo'})}};
