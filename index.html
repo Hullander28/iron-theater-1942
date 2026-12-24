@@ -7,20 +7,28 @@
 #wrap{flex:1 1 55%;overflow:auto;position:relative;background:#9dbccb;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 #map{display:block;width:2400px;height:auto}#map text.tl{font-family:Georgia,serif;font-weight:700;fill:#2b1d0c;text-anchor:middle;stroke:#f3ead2;stroke-width:1.6px;paint-order:stroke}#map text.ti{font-family:Georgia,serif;fill:#5a1d0c;text-anchor:middle;stroke:#f3ead2;stroke-width:1.4px;paint-order:stroke}#map text.szn{font:700 7px Georgia,serif;fill:#23485a;text-anchor:middle}#map text.nl{font:italic 6px Georgia,serif;fill:#5b4c30;text-anchor:middle}
 .loc{cursor:pointer}.sel>.ring{stroke:#fff!important;stroke-width:5!important}.dst>.ring{stroke:#ffde59!important;stroke-width:5!important}.bat>.ring{stroke:#ff3b30!important;stroke-width:5!important;stroke-dasharray:6 4}
-#panel{flex:0 0 auto;max-height:38%;overflow:auto;padding:6px 8px;background:#1b2a38;border-top:2px solid #0008}
-#msg{font-size:14px;min-height:20px;margin-bottom:4px}
-.row{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:14px}.row svg{width:34px;height:34px;flex:none}.row .nm{flex:1}
-.st button{min-width:38px;padding:6px 0;flex:none}
-#bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}button{flex:1;min-width:70px;padding:11px 6px;font-size:15px;border:0;border-radius:10px;background:#c8902e;color:#1a1208;font-weight:bold}
-button:disabled{opacity:.35}.sm{flex:none;min-width:0;padding:5px 9px;font-size:13px}
-#menu{position:fixed;inset:0;background:#14202cf4;display:flex;flex-direction:column;align-items:center;gap:9px;padding:24px 18px 60px;z-index:9;overflow-y:auto}
+#panel{flex:0 0 auto;max-height:42%;overflow:hidden;padding:6px 8px;background:#1b2a38;border-top:2px solid #0008;display:flex;flex-direction:column;min-height:0}
+#msg{font-size:14px;min-height:20px;margin-bottom:4px;flex:0 1 auto;overflow:auto}
+#list{flex:1 1 auto;overflow:auto;min-height:0}
+.row{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:14px}.row svg,.row img{width:34px;height:34px;flex:none}.row .nm{flex:1}
+.st button{min-width:44px;min-height:44px;padding:8px 0;flex:none}
+#bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;flex:none;background:#1b2a38;padding-top:4px}button{flex:1;min-width:70px;min-height:44px;padding:11px 6px;font-size:15px;border:0;border-radius:10px;background:#c8902e;color:#1a1208;font-weight:bold}
+button:disabled{opacity:.35}.sm{flex:none;min-width:40px;min-height:40px;padding:8px 10px;font-size:14px}
+#menu{position:fixed;inset:0;background:#14202cf4;display:flex;flex-direction:column;align-items:center;gap:9px;padding:16px 18px 60px;z-index:9;overflow-y:auto}
 #menu h1{color:#e6b43c;margin:0}#menu button{width:240px;flex:none}select,input{font-size:16px;padding:8px;border-radius:8px;width:240px}
+#menu .startbox{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(520px,94vw);margin:2px 0 4px}
+#menu .startbox button{width:100%;max-width:320px;min-height:46px}
+#menu .fastlab{width:min(320px,94vw);display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px}
+#menu .fastlab input{width:auto;min-width:22px;min-height:22px}
 #cut{position:fixed;inset:0;z-index:8;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center}
-#cut svg{width:100%;max-width:520px}#log{font-size:12px;opacity:.7;margin-top:4px}
+#cut svg{width:100%;max-width:520px}#log{font-size:12px;opacity:.7;margin-top:4px;flex:none;max-height:4.6em;overflow:auto}
 
 html,body{touch-action:manipulation}#wrap{touch-action:none;overscroll-behavior:contain}#map{margin:0 auto;will-change:transform}
-#top button.sm{padding:6px 8px}
-#panel.battle{max-height:64%}
+#top button.sm{padding:8px 10px;min-width:40px;min-height:40px}
+#panel.battle{max-height:68%}
+#panel.battle #msg{flex:1 1 auto;min-height:0;max-height:none}
+#panel.battle #list{display:none}
+#panel.battle #log{display:none}
 .board{background:linear-gradient(#3a2c1a,#2a2013);border:2px solid #8a6a32;border-radius:10px;padding:6px;font-size:13px;color:#f3e6c4}
 .bhead{text-align:center;font-size:15px;margin-bottom:4px;font-family:Georgia,serif}
 .bside{margin:4px 0;border-radius:8px;overflow:hidden;background:#e9dcb6;color:#2a1d0c}
@@ -52,45 +60,59 @@ html,body{touch-action:manipulation}#wrap{touch-action:none;overscroll-behavior:
 #sndpop{display:none;position:fixed;right:8px;top:46px;z-index:9;background:#1b2a38;border:1px solid #c8902e;border-radius:10px;padding:10px;flex-direction:column;gap:8px;font-size:14px}
 
 
-#rot{display:none;position:fixed;inset:0;z-index:40;background:#0b1118f2;color:#f1e8d4;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Georgia,serif}
+#rot{display:none;position:fixed;inset:0;z-index:40;background:#0b1118;color:#f1e8d4;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Georgia,serif}
 #rot h2{color:#e6b43c;margin:10px 0 4px}#rot .rph{transform-origin:60px 54px;animation:rph 2.4s ease-in-out infinite}@keyframes rph{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){html:not(.norot) #rot{display:flex}}
 #drw,#go{display:none}
 #peek{display:none}
 @media (orientation:landscape) and (max-height:540px){
- #top{position:fixed;right:0;top:0;bottom:0;width:66px;flex-direction:column;align-items:stretch;gap:4px;padding:4px;z-index:5;overflow-y:auto;background:#0c141cf0;border-left:2px solid #c8902e55}
- #top button.sm{width:100%;min-width:0;padding:5px 0;font-size:14px;flex:none}
+ #top{position:fixed;right:0;top:0;bottom:0;width:74px;flex-direction:column;align-items:stretch;gap:4px;padding:4px;z-index:5;overflow-y:auto;background:#0c141cf0;border-left:2px solid #c8902e55}
+ #top button.sm{width:100%;min-width:0;min-height:40px;padding:8px 0;font-size:16px;flex:none}
  #who{white-space:normal;font-size:10.5px;line-height:1.25;text-align:center;flex:none;overflow:visible}
- #drw,#go{display:block}#und{order:-1;font-size:11px!important;background:#9fb6c8}#go{background:#e6b43c;font-size:11px!important;padding:8px 2px!important;line-height:1.1;white-space:normal;order:-1}#who{order:-2}
- #wrap{position:fixed;left:0;top:0;bottom:0;right:66px;margin:0!important;flex:none}
- #panel{position:fixed;top:0;bottom:0;right:66px;width:min(46vw,380px);max-height:none!important;transform:translateX(calc(100% + 70px));transition:transform .22s ease;z-index:4;box-shadow:-6px 0 16px #0009;border-top:0;border-left:2px solid #c8902e}
+ #drw,#go{display:block}#und{order:-1;font-size:12px!important;background:#9fb6c8;min-height:40px}#go{background:#e6b43c;font-size:12px!important;padding:8px 2px!important;line-height:1.1;white-space:normal;order:-1;min-height:44px}#who{order:-2}
+ #wrap{position:fixed;left:0;top:0;bottom:0;right:74px;margin:0!important;flex:none}
+ #panel{position:fixed;top:0;bottom:0;right:74px;width:min(46vw,380px);max-height:none!important;transform:translateX(calc(100% + 78px));transition:transform .22s ease;z-index:4;box-shadow:-6px 0 16px #0009;border-top:0;border-left:2px solid #c8902e;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
  #panel.open{transform:none}
- #peek{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;border-bottom:1px solid #c8902e55;margin:-6px -8px 6px;padding:4px 8px;background:#13202c}
+ #peek{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;border-bottom:1px solid #c8902e55;margin:-6px -8px 6px;padding:4px 8px;background:#13202c;flex:none}
  #peek .hd{font-size:18px;color:#e6b43c;flex:none}#peek .tx{flex:1;min-width:0;font-size:12px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
- #panel.peek{top:auto;bottom:0;left:0;right:66px;width:auto;height:56px;overflow:hidden;transform:none;border-left:0;border-top:2px solid #c8902e;box-shadow:0 -4px 12px #0009;display:flex;align-items:center;gap:6px;padding:0 6px}
+ #panel.peek{top:auto;bottom:0;left:0;right:74px;width:auto;height:56px;overflow:hidden;transform:none;border-left:0;border-top:2px solid #c8902e;box-shadow:0 -4px 12px #0009;display:flex;align-items:center;gap:6px;padding:0 6px}
  #panel.peek #peek{flex:1;min-width:0;margin:0;border:0;background:none;padding:0}
  #panel.peek #msg,#panel.peek #list,#panel.peek #log{display:none}
  #panel.peek #bar{order:-1;flex:none;margin:0;flex-wrap:nowrap;max-width:55%}#panel.peek #bar button{padding:8px 12px;font-size:14px;min-width:84px;min-height:44px}
- #top{width:calc(66px + env(safe-area-inset-right,0px));padding-right:calc(4px + env(safe-area-inset-right,0px))}
- #wrap{left:env(safe-area-inset-left,0px);right:calc(66px + env(safe-area-inset-right,0px))}
- #panel{right:calc(66px + env(safe-area-inset-right,0px))}#panel.peek{left:env(safe-area-inset-left,0px);right:calc(66px + env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
- #tut{left:8px;right:auto;top:8px;width:min(46vw,420px)}#sndpop{right:72px;top:8px}
+ #panel.battle #bar{flex-wrap:nowrap}#panel.battle #bar button{min-height:44px;padding:8px 4px;font-size:13px}
+ #top{width:calc(74px + env(safe-area-inset-right,0px));padding-right:calc(4px + env(safe-area-inset-right,0px))}
+ #wrap{left:env(safe-area-inset-left,0px);right:calc(74px + env(safe-area-inset-right,0px))}
+ #panel{right:calc(74px + env(safe-area-inset-right,0px))}#panel.peek{left:env(safe-area-inset-left,0px);right:calc(74px + env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+ #tut{left:8px;right:auto;top:8px;width:min(46vw,420px)}#sndpop{right:80px;top:8px}
+ #menu{padding:10px 14px 24px;gap:7px}
+ #menu .startbox{flex-direction:row;flex-wrap:wrap;justify-content:center}
+ #menu .startbox button{width:auto;min-width:148px;flex:1;max-width:200px}
+}
+@media (min-width:960px) and (min-height:541px){
+ #app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
+ #top{grid-column:1/-1}
+ #wrap{grid-column:1;grid-row:2;min-height:0;flex:none}
+ #panel{grid-column:2;grid-row:2;max-height:none;border-top:0;border-left:2px solid #0008;min-height:0}
+ #panel.battle{max-height:none}
 }
 .fx-light{display:none}html.lowfx .fx-light{display:inline}html.lowfx .fx-heavy{display:none}html.lowfx #dyn image{filter:none}html.lowfx .drop{animation:none}html.lowfx *:not(.tut-hl){box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.lowfx .tutpulse{animation:none}
 #wrap{contain:layout paint}
 #netban,#awayban,#turnban{display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px;max-width:70vw;text-align:center;box-shadow:0 4px 12px #0008}#netban{background:#b8312f;color:#fff}#awayban{background:#e6b43c;color:#1a1208;top:52px}#turnban{background:#2e7d32;color:#fff;top:96px;font-size:16px}
+#lobby .lobbtn{width:auto;min-width:110px;min-height:40px;margin:4px 4px 0;padding:8px 10px}
+#lobby .lobrow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
 </style></head><body><div id="app">
 <div id="top"><span id="who">Iron Theater 1942</span><button class="sm" id="zo" title="Zoom out">−</button><button class="sm" id="zi" title="Zoom in">+</button><button class="sm" id="fit" title="Fit whole map">⤢</button><button class="sm" id="snd" title="Sound">🔊</button><button class="sm" id="fxt">🎬</button><button class="sm" id="pz" style="display:none">⏸</button><button class="sm" id="mnu">☰</button><button class="sm" id="drw" title="Orders drawer">📋</button><button id="go" class="sm">Done</button><button class="sm" id="und" title="Undo last move" style="display:none">↶ Undo</button></div>
 <div id="wrap"><svg id="map" viewBox="0 0 2000 887"></svg></div>
 <div id="panel"><div id="peek" title="Tap to expand/collapse"><span class="hd">▲</span><span class="tx"></span></div><div id="msg"></div><div id="list"></div><div id="bar"></div><div id="log"></div></div></div>
 <div id="pause" style="position:fixed;inset:0;z-index:7;background:#0b1118ee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px"><h2 style="color:#e6b43c">⏸ Paused by host</h2><div id="pinfo"></div><div id="seatpick"></div><button id="unpause" style="flex:none;width:220px;display:none">Resume play</button></div><div id="cut"><svg id="cutsvg" viewBox="0 0 400 260"></svg><button id="skip" style="flex:none;width:160px;margin-top:10px">Skip ⏭</button></div>
 <div id="rot"><svg viewBox="0 0 120 120" width="120" height="120"><g class="rph"><rect x="38" y="14" width="44" height="80" rx="8" fill="none" stroke="#e6b43c" stroke-width="5"/><circle cx="60" cy="84" r="3.5" fill="#e6b43c"/></g><path d="M18 70 A44 44 0 0 1 40 26" fill="none" stroke="#f1e8d4" stroke-width="4"/><path d="M40 26 l-12 2 l6 9z" fill="#f1e8d4"/></svg><h2>Rotate your phone</h2><p>Iron Theater plays in landscape. Your game keeps running underneath.</p></div><div id="tut"></div><div id="netban"></div><div id="awayban"></div><div id="turnban"></div><div id="recap"></div><div id="sndpop"></div><div id="menu"><h1>⚙ Iron Theater 1942</h1><p style="text-align:center;margin:0">Five powers. Two coalitions. One world war.</p>
+<div class="startbox"><button id="new">New Game</button><button id="cont">Continue Saved</button><button id="tutbtn">🎓 Guided first game</button></div>
+<label class="fastlab"><input type="checkbox" id="fastai"> Fast AI (skip battle cutscenes)</label>
 <label>Quick setup</label><select id="mode"><option value="ai">Me vs AI (pick my power below)</option><option value="hot">Pass &amp; play (all human)</option><option value="watch">Watch AI vs AI</option></select>
 <label>My power</label><select id="pw"></select>
 <b>Who controls each power</b><div id="pcs" style="width:260px"></div>
 <label>Turn limit (most victory cities wins, tie → income)</label><select id="limit"><option value="0">No limit</option><option value="20">20 rounds</option><option value="30">30 rounds</option><option value="40" selected>40 rounds</option><option value="60">60 rounds</option></select>
 <label style="width:240px"><input type="checkbox" id="bonus" style="width:auto"> Hard AI +15% IPC (Brutal always +30%)</label>
-<button id="new">New Game</button><button id="tutbtn">🎓 Guided first game</button><button id="cont">Continue Saved</button>
 <hr style="width:240px"><b>Online – each on own phone</b><small style="width:240px;text-align:center">In the lobby every player taps the powers they want (any side, several allowed). Open powers use the AI settings above.</small><input id="nm" placeholder="Your name">
 <button id="host">Host online room</button><input id="code" placeholder="Room code" style="text-transform:uppercase"><button id="join">Join room</button><button id="rejoin" style="display:none;background:#2a6">Rejoin game</button>
 <button id="resume">Resume saved online game</button><hr style="width:240px"><button id="exp">Export save (code + file)</button><button id="imp">Import save</button><input type="file" id="impf" accept=".itsave,.txt" style="display:none"><textarea id="codebox" style="width:240px;height:70px;display:none;font-size:11px"></textarea><div id="lobby" style="text-align:center"></div><button id="start" style="display:none">Start online game</button></div>

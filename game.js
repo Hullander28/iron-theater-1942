@@ -87,6 +87,13 @@ function casualty(list,hits,filter){list=list.filter(u=>u.alive!==false);
   for(let h=0;h<hits;h++){const pool=list.filter(u=>u.alive!==false&&(!filter||filter(u)));if(!pool.length)break;
     const bb=pool.find(u=>U[u.k].hp===2&&u.h===0);if(bb){bb.h=1;continue}
     pool.sort((a,b)=>(a.k==='tr'?99:U[a.k].c)-(b.k==='tr'?99:U[b.k].c));pool[0].alive=false}}
+const isAir=u=>U[u.k]&&U[u.k].t==='A';
+function unitCanHit(att,def,attHasDD){if(!att||!def||!U[att.k]||!U[att.k].a)return false;if(att.k==='sub'&&isAir(def))return false;if(isAir(att)&&def.k==='sub'&&!attHasDD)return false;return true}
+function sideCanHit(atk,def){const dd=atk.some(u=>u.k==='dd'&&u.alive!==false);return atk.some(a=>a.alive!==false&&def.some(d=>d.alive!==false&&unitCanHit(a,d,dd)))}
+function applySplitHits(targets,subHits,airHits,othHits,hasDD){
+  casualty(targets,subHits,u=>!isAir(u));
+  casualty(targets,airHits,u=>u.k!=='sub'||hasDD);
+  casualty(targets,othHits)}
 function fightRound(l){const p=S.cur,first=!S.round[l];S.round[l]=(S.round[l]||0)+1;const sea=LOC[l].sea;
   const A=S.u.filter(u=>u.l===l&&u.o===p&&fighting(u)),D=S.u.filter(u=>u.l===l&&enemyOf(u.o,p)&&fighting(u));const ad=[],dd=[];
   if(first&&!sea){const aa=S.u.filter(u=>u.l===l&&u.k==='aa'&&enemyOf(u.o,p)).length;if(aa){let shots=aa*3;A.filter(u=>U[u.k].t==='A').forEach(u=>{if(shots-->0){const r=d6();dd.push(r);if(r===1){u.alive=false;log(`AA fire downs a ${U[u.k].n}.`)}}})}
@@ -98,15 +105,18 @@ function fightRound(l){const p=S.cur,first=!S.round[l];S.round[l]=(S.round[l]||0
   A.filter(u=>u.k==='sub'&&u.alive!==false&&aSubFirst).forEach(u=>{const r=d6();ad.push(r);if(r<=2)sa++});
   D.filter(u=>u.k==='sub'&&u.alive!==false&&dSubFirst).forEach(u=>{const r=d6();dd.push(r);if(r<=1)sd++});
   casualty(D,sa,u=>U[u.k].t!=='A');casualty(A,sd,u=>U[u.k].t!=='A');
-  let ah=0,dh=0;const arts=A.filter(u=>u.k==='art'&&u.alive!==false).length;let sup=arts;
-  const RA=[],RD=[];A.forEach(u=>{if(u.alive===false||(u.k==='sub'&&aSubFirst))return;let v=U[u.k].a;if(u.k==='inf'&&sup>0){v=2;sup--}if(!v)return;const r=d6();ad.push(r);RA.push([v,r,u.k]);if(r<=v)ah++});
-  D.forEach(u=>{if(u.alive===false||(u.k==='sub'&&dSubFirst))return;const v=U[u.k].d;if(!v)return;const r=d6();dd.push(r);RD.push([v,r,u.k]);if(r<=v)dh++});
+  let ah=0,dh=0,ahSub=0,ahAir=0,ahOth=0,dhSub=0,dhAir=0,dhOth=0;const arts=A.filter(u=>u.k==='art'&&u.alive!==false).length;let sup=arts;
+  const RA=[],RD=[];A.forEach(u=>{if(u.alive===false||(u.k==='sub'&&aSubFirst))return;let v=U[u.k].a;if(u.k==='inf'&&sup>0){v=2;sup--}if(!v)return;const r=d6();ad.push(r);RA.push([v,r,u.k]);if(r<=v){ah++;if(u.k==='sub')ahSub++;else if(isAir(u))ahAir++;else ahOth++}});
+  D.forEach(u=>{if(u.alive===false||(u.k==='sub'&&dSubFirst))return;const v=U[u.k].d;if(!v)return;const r=d6();dd.push(r);RD.push([v,r,u.k]);if(r<=v){dh++;if(u.k==='sub')dhSub++;else if(isAir(u))dhAir++;else dhOth++}});
   const ddA=hasDD(A),ddD=hasDD(D);
-  casualty(D,ah,u=>u.k!=='sub'||ddA||true);
+  applySplitHits(D,ahSub,ahAir,ahOth,ddA);
   S.board={l,round:S.round[l],RA,RD,ah,dh,sa,sd,o:p,dOwn:D[0]?D[0].o:S.own[l],ak:A.map(u=>u.k),dk:D.map(u=>u.k),lostDk:D.filter(u=>u.alive===false).map(u=>u.k)};
-  const ctx={ad,dd,ak:[...new Set(A.map(u=>u.k))],dk:[...new Set(D.map(u=>u.k))],dOwn:S.board.dOwn};
-  if(dh>0&&S.choose&&!isAI(p)&&!S.autoCas){let h=dh;A.forEach(u=>{if(h>0&&u.alive!==false&&U[u.k].hp===2&&u.h===0){u.h=1;h--}});const live=A.filter(u=>u.alive!==false);
-    if(h>0&&h<live.length&&new Set(live.map(u=>u.k)).size>1){S.pend={l,hits:h,ctx};return}casualty(A,h)}else casualty(A,dh);
+  const ctx={ad,dd,ak:[...new Set(A.map(u=>u.k))],dk:[...new Set(D.map(u=>u.k))],dOwn:S.board.dOwn,dhSub,dhAir,dhOth,ddD};
+  casualty(A,dhSub,u=>!isAir(u));
+  casualty(A,dhAir,u=>u.k!=='sub'||ddD);
+  const rest=dhOth;
+  if(rest>0&&S.choose&&!isAI(p)&&!S.autoCas){let h=rest;A.forEach(u=>{if(h>0&&u.alive!==false&&U[u.k].hp===2&&u.h===0){u.h=1;h--}});const live=A.filter(u=>u.alive!==false);
+    if(h>0&&h<live.length&&new Set(live.map(u=>u.k)).size>1){S.pend={l,hits:h,ctx};return}casualty(A,h)}else casualty(A,rest);
   finishRound(l,ctx)}
 function resolvePend(pick){const pd=S.pend;if(!pd)return;const l=pd.l,p=S.cur;const A=S.u.filter(u=>u.l===l&&u.o===p&&fighting(u)&&u.alive!==false);let left=pd.hits;
   if(pick)for(const k in pick){let n=Math.min(+pick[k]||0,left);A.filter(u=>u.k===k&&u.alive!==false).slice(0,n).forEach(u=>{u.alive=false;left--})}
@@ -119,9 +129,12 @@ function finishRound(l,ctx){const p=S.cur,sea=LOC[l].sea;const {ad,dd}=ctx;
   log(`Battle of ${LOC[l].n}, round ${S.round[l]}: attacker lost ${lostA}, defender lost ${lostD}.`);
   const A2=S.u.filter(u=>u.l===l&&u.o===p&&fighting(u)),D2=S.u.filter(u=>u.l===l&&enemyOf(u.o,p)&&fighting(u));
   const aPow=A2.some(u=>U[u.k].a>0),dPow=D2.some(u=>U[u.k].d>0);
+  const aHit=sideCanHit(A2,D2),dHit=sideCanHit(D2,A2);
   if(!D2.length&&A2.length){endBattle(l);if(!sea&&A2.some(u=>U[u.k].t==='L'))capture(l,p);else if(sea)log(`${P[p].n} wins at ${LOC[l].n}.`)}
   else if(!A2.length){endBattle(l);log(`Defenders hold ${LOC[l].n}.`)}
   else if(!aPow&&!dPow){endBattle(l)}
+  else if(!aHit&&!dHit){endBattle(l);log(`Neither side can hit the remaining units at ${LOC[l].n}.`)}
+  else if(!aHit){endBattle(l);log(`Attacker cannot hit remaining defenders at ${LOC[l].n}.`)}
   else if(!aPow){A2.forEach(u=>u.alive=false);S.u=S.u.filter(u=>u.alive!==false);endBattle(l)}
   else if(!dPow&&D2.every(u=>u.k==='tr'||u.k==='aa')){{const dead=new Set(S.u.filter(u=>u.l===l&&enemyOf(u.o,p)&&u.k==='tr').map(u=>u.i));S.u=S.u.filter(u=>!dead.has(u.i)&&!(u.c!=null&&dead.has(u.c)))}endBattle(l);if(!sea&&A2.some(u=>U[u.k].t==='L'))capture(l,p)}}
 function endBattle(l){S.battles=S.battles.filter(x=>x!==l);if(!S.battles.length&&S.phase==='battle'){S.phase='noncombat';log('All battles resolved. Noncombat move.')}}
@@ -230,8 +243,9 @@ function isAI(p){return S.ctrl[p]==='ai'}
 function canAct(){if(!S||S.phase==='over'||isAI(S.cur))return false;if(net.role==='local')return true;return S.ctrl[S.cur]===net.me}
 function doAct(a){if(net.role==='client'){net.host&&net.host.open&&net.host.send({act:a});return}apply(a);commit()}
 function commit(){save();broadcast();render();schedule()}
-function schedule(){clearTimeout(aiTimer);if(net.role!=='client'&&S&&S.phase!=='over'&&!S.paused&&isAI(S.cur))aiTimer=setTimeout(()=>{aiStep();commit()},window.AI_DELAY??500)}
-function save(){if(net.role!=='client'&&S){const d=JSON.stringify({S,online:net.role==='host',code:net.code,me:net.me,lobby:net.lobby});localStorage.setItem('it-save',d);if(net.role==='host')localStorage.setItem('it-online',d)}}
+function fastAI(){return localStorage.getItem('it-fast-ai')==='1'}
+function schedule(){clearTimeout(aiTimer);if(net.role!=='client'&&S&&S.phase!=='over'&&!S.paused&&isAI(S.cur))aiTimer=setTimeout(()=>{aiStep();commit()},window.AI_DELAY??(fastAI()?70:500))}
+function save(){if(net.role!=='client'&&S){const d=JSON.stringify({S,online:net.role==='host',code:net.code,me:net.me,lobby:net.lobby});if(S.tut||S.tutHold){localStorage.setItem('it-tut-save',d);return}localStorage.setItem('it-save',d);if(net.role==='host')localStorage.setItem('it-online',d)}}
 // ===== art: plastic army men =====
 const SYMS={inf:'<circle cx="10" cy="3.4" r="2.4"/><path d="M6.2 2.6h7.6v1.3H6.2zM7.4 6.3h5.2l1.1 6.2h-1.6l-.5 7H9.9l-.2-5-.2 5H7.7l-.5-7H5.6z"/><path d="M13.3 7.2l4.4-4.4.9.9-4.4 4.4z"/>',
 art:'<path d="M2 11.5l14-6.5 1.3 2.6-14 6z"/><circle cx="7" cy="14.5" r="4"/><path d="M8 13.5l10 4-1 1.6-10-3.6z"/>',
@@ -253,6 +267,9 @@ function piece(k,c,x,y,w,extra=''){if(SPR.has(k))return `<image href="sprites/${
 const pieceSvg=(k,c)=>`<img src="sprites/${k}-${ownerOfColor(c)}.webp" width="40" height="40" style="flex:none;object-fit:contain" loading="lazy">`;
 // ===== render =====
 let zoom=+localStorage.getItem('it-zoom2')||2400,fxOn=localStorage.getItem('it-fx')!=='off',fxRaf=0,fxTimer=0;
+function visibleMap(){const w=$('wrap');let width=w.clientWidth,height=w.clientHeight;const pn=$('panel');
+  if(matchMedia('(orientation:landscape) and (max-height:540px)').matches&&pn){if(pn.classList.contains('open'))width=Math.max(140,w.clientWidth-pn.offsetWidth);else if(pn.classList.contains('peek'))height=Math.max(80,w.clientHeight-56)}
+  return{width,height}}
 const PARCH='#eadcb4';
 function mix(c1,c2,t){const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));const A=h(c1),B=h(c2);return '#'+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('')}
 const landFill=o=>P[o]?mix(P[o].c,PARCH,.42):'#cfc3a0';
@@ -290,7 +307,7 @@ function render(){if(!S)return;const M=$('map');M.style.width=zoom+'px';if(!M.da
   $('fxt').textContent='🎬'+(fxOn?'':'✕');
   if(render.cc!==S.cur&&canAct()){render.cc=S.cur;requestAnimationFrame(()=>centerOn(P[S.cur].cap))}
   pauseUI();panel();if(S.fx&&S.fx.k!==render.fk){const first=render.fk===undefined;render.fk=S.fx.k;if(!first)cutscene(S.fx)}}
-function centerOn(l){const w=$('wrap'),L=LOC[l];if(!L)return;const k=zoom/MAP.W;w.scrollLeft=L.x*k-w.clientWidth/2;w.scrollTop=L.y*k-w.clientHeight/2}
+function centerOn(l){const w=$('wrap'),L=LOC[l];if(!L)return;const k=zoom/MAP.W,vis=visibleMap();w.scrollLeft=L.x*k-vis.width/2;w.scrollTop=L.y*k-vis.height/2}
 function row(k,c,txt,btns){return `<div class="row">${pieceSvg(k,c)}<span class="nm">${txt}</span>${btns}</div>`}
 function panel(){const p=S.cur,me=canAct();let m='',list='',bar=[];
   if(S.phase==='over'){m=`🏆 The ${TN[S.winner]} win the war${S.limit&&S.turn>S.limit?' on the turn limit':''}! (Allies ${vcCount(0)} · Axis ${vcCount(1)} victory cities)`;bar=[['Main menu',()=>location.href=location.pathname]]}
@@ -343,16 +360,20 @@ function confirmMove(){const m=ui.mv;if(!m)return;ui.mv=null;const {from,to,pick
   const before=JSON.stringify(S.u.map(u=>[u.l,u.c]));apply({t:'move',from,to,pick});if(JSON.stringify(S.u.map(u=>[u.l,u.c]))!==before){ui.sel=-1;ui.pick={};commit();return}
   flash(`Can't move those units to ${LOC[to].n}.`)}
 function flash(t){$('msg').innerHTML=`<b style="color:#ff8a7a">${t}</b>`;const pk=document.querySelector('#peek .tx');if(pk)pk.innerHTML=`<b style="color:#ff8a7a">${t}</b>`;setTimeout(()=>render(),1400)}
-function setZoom(z,cx,cy){const w=$('wrap');z=Math.max(fitZoom(),Math.min(8000,z));const r=w.getBoundingClientRect();cx=cx??r.width/2;cy=cy??r.height/2;
-  const mx=(w.scrollLeft+cx)/zoom,my=(w.scrollTop+cy)/zoom;zoom=z;localStorage.setItem('it-zoom2',zoom);$('map').style.width=zoom+'px';w.scrollLeft=mx*zoom-cx;w.scrollTop=my*zoom-cy;window.onZoom&&onZoom()}
-function fitZoom(){const w=$('wrap');return Math.round(Math.min(w.clientWidth||390,(w.clientHeight||300)*MAP.W/MAP.H))}
+function setZoom(z,cx,cy,persist){const w=$('wrap');z=Math.max(fitZoom(),Math.min(8000,z));const r=w.getBoundingClientRect();cx=cx??r.width/2;cy=cy??r.height/2;
+  const mx=(w.scrollLeft+cx)/zoom,my=(w.scrollTop+cy)/zoom;zoom=z;if(persist!==false)localStorage.setItem('it-zoom2',zoom);$('map').style.width=zoom+'px';w.scrollLeft=mx*zoom-cx;w.scrollTop=my*zoom-cy;window.onZoom&&onZoom()}
+function fitZoom(){const w=$('wrap');const ww=w.clientWidth||390,hh=w.clientHeight||300;const fillH=hh*MAP.W/MAP.H;const contain=Math.min(ww,fillH);
+  if(hh>=ww)return Math.round(Math.max(fillH,1100));
+  const floor=Math.min(Math.max(ww*1.05,1200),1800);
+  return Math.round(Math.max(contain,Math.min(floor,fillH)))}
+function restoreZoom(){const saved=+localStorage.getItem('it-zoom2');const fit=fitZoom();if(!saved||saved<=fit+4){zoom=Math.max(2400,fit);$('map').style.width=zoom+'px'}else zoom=saved}
 $('zi').onclick=()=>setZoom(zoom*1.35);$('zo').onclick=()=>setZoom(zoom/1.35);
 {const w=$('wrap');
  w.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||!e.deltaX&&Math.abs(e.deltaY)>0&&!e.shiftKey){e.preventDefault();const r=w.getBoundingClientRect();setZoom(zoom*(e.deltaY<0?1.15:1/1.15),e.clientX-r.left,e.clientY-r.top)}},{passive:false})}
 $('fxt').onclick=()=>{fxOn=!fxOn;localStorage.setItem('it-fx',fxOn?'on':'off');if(!fxOn)endFx();render()};
 $('mnu').onclick=()=>{if(confirm('Open the main menu? (game is saved)'))location.href=location.pathname};
 // ===== cutscenes =====
-function cutscene(fx){if(!fxOn)return;endFx();
+function cutscene(fx){if(!fxOn)return;if(S&&isAI(S.cur)&&fastAI()){endFx();return}endFx();
   if(fx.type==='move'){const A=LOC[fx.from],B=LOC[fx.to];if(!A||!B)return;const t0=performance.now(),D=1000,c=P[fx.o].c;
     const step=now=>{const q=Math.min(1,(now-t0)/D),g=$('fx');if(!g)return;let h='';
       fx.kinds.slice(0,3).forEach((k,i)=>{const air=U[k].t==='A',x=A.x+(B.x-A.x)*q+i*8,y=A.y+(B.y-A.y)*q-(air?40*Math.sin(Math.PI*q):0)+i*6;const ang=Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI+90;
@@ -402,12 +423,17 @@ async function hostRoom(name,seats,pw,code){await loadPeer();net.role='host';net
   if(!net.hb)net.hb=setInterval(()=>{if(net.role!=='host')return;net.conns.forEach(c=>{try{c.open&&c.send({ping:1})}catch(e){}});if(S){const a=JSON.stringify(awayList());if(a!==net.lastAway){net.lastAway=a;broadcast();render()}}},4000)}
 function lobbyUI(){if(S)return;const el=$('lobby');const L=net.role==='host'?{claims:net.claims||[],lobby:net.lobby||[],lv:getLvl()}:net.lob;
   if(!L){el.innerHTML=`Connected to room ${net.code}…`;return}const nameOf=id=>(L.lobby.find(x=>x.id===id)||{}).name||'?';
-  el.innerHTML=`Room code <b style="font-size:24px;letter-spacing:2px">${net.code}</b><br><small>${location.href.split('?')[0]}?room=${net.code}</small><br>Players: ${L.lobby.map(x=>x.name).join(', ')}<div style="margin-top:6px">`+
+  const invite=`${location.href.split('?')[0]}?room=${net.code}`;
+  el.innerHTML=`Room code <b style="font-size:24px;letter-spacing:2px">${net.code}</b><br><small>${invite}</small><div class="lobrow"><button class="sm lobbtn" data-copy="code">Copy code</button><button class="sm lobbtn" data-copy="link">Copy invite</button><button class="sm lobbtn" data-share="1">Share</button></div><div id="lobfb" style="min-height:18px;margin-top:4px"></div>Players: ${L.lobby.map(x=>x.name).join(', ')}<div style="margin-top:6px">`+
    P.map((x,i)=>{const cl=L.claims[i],mine=cl===net.me;return `<div class="row" style="width:260px"><span class="nm" style="color:${x.c};font-weight:700">${x.n} <small style="color:#ccc">${TN[TEAM[i]]}</small><br><small style="color:#eee">${cl?'👤 '+nameOf(cl)+(mine?' (you)':''):'🤖 AI '+LVN[L.lv[i]]}</small></span>${cl&&!mine?'':`<button class="sm" style="width:96px" data-claim="${i}" data-take="${mine?0:1}">${mine?'Release':'Take'}</button>`}</div>`}).join('')+
    `</div><small>${net.role==='host'?'Tap Start when everyone has chosen. Open powers are AI.':'Waiting for the host to start…'}</small>`;
   if(!lobbyUI.seen){lobbyUI.seen=1;el.scrollIntoView({block:'center'})}
   if(net.role==='host')$('start').style.display='block'}
-$('lobby').addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(!b)return;const p=+b.dataset.claim,take=b.dataset.take==='1';
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e2){return false}}}
+function lobbyFeedback(t){const el=$('lobfb');if(el)el.textContent=t}
+$('lobby').addEventListener('click',async e=>{const share=e.target.closest('[data-share]');if(share){const invite=`${location.href.split('?')[0]}?room=${net.code}`;const payload={title:'Iron Theater 1942',text:`Join my Iron Theater room ${net.code}`,url:invite};if(navigator.share){try{await navigator.share(payload);lobbyFeedback('Shared')}catch(err){if(err&&err.name!=='AbortError'){await copyText(invite);lobbyFeedback('Invite copied')}}}else{await copyText(invite);lobbyFeedback('Invite copied')}return}
+  const cp=e.target.closest('[data-copy]');if(cp){const invite=`${location.href.split('?')[0]}?room=${net.code}`;const t=cp.dataset.copy==='code'?net.code:invite;const ok=await copyText(t);lobbyFeedback(ok?(cp.dataset.copy==='code'?'Room code copied':'Invite link copied'):'Copy failed');return}
+  const b=e.target.closest('[data-claim]');if(!b)return;const p=+b.dataset.claim,take=b.dataset.take==='1';
   if(net.role==='host')lobbyClaim(net.me,p,take);else if(net.host&&net.host.open)net.host.send(take?{take:p}:{drop:p})});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pc!=null&&net.role==='host'&&!S){lobbyUI();broadcast()}});
 async function joinRoom(code,name){if(!code)return alert('Enter a room code');await loadPeer();net.role='client';net.code=code.toUpperCase();net.me=myId();localStorage.setItem('it-room',JSON.stringify({code:net.code,name,ts:Date.now()}));
@@ -437,7 +463,9 @@ function savedRoom(){try{const R=JSON.parse(localStorage.getItem('it-room')||'nu
 $('join').onclick=()=>joinRoom($('code').value.trim(),$('nm').value.trim()||'Player').catch(netFail);
 $('start').onclick=()=>{const ctrl=P.map((_,i)=>net.claims[i]||'ai');const names=P.map((x,i)=>net.claims[i]?(net.lobby.find(l=>l.id===net.claims[i])||{}).name||x.n:x.n);newGame(ctrl,{lvl:getLvl(),bonus:$('bonus').checked,names,limit:+$('limit').value});$('menu').style.display='none';commit()};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
-window.__G={render:()=>render(),centerOn,setZoom,fitZoom,get zoomV(){return zoom},get zoom(){return zoom},get S(){return S},set S(v){S=v},apply,aiStep,nextPhase,newGame,canMove,net,ui,LOC,ADJ,U,cargoOf,get fxOn(){return fxOn},endFx,income,vcCount};
+window.__G={render:()=>render(),centerOn,setZoom,fitZoom,restoreZoom,visibleMap,get zoomV(){return zoom},get zoom(){return zoom},get S(){return S},set S(v){S=v},apply,aiStep,nextPhase,newGame,canMove,net,ui,LOC,ADJ,U,cargoOf,get fxOn(){return fxOn},endFx,income,vcCount,fightRound,sideCanHit,fastAI};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(restoreZoom,0));else setTimeout(restoreZoom,0);
+{const fa=$('fastai');if(fa){fa.checked=fastAI();fa.onchange=()=>localStorage.setItem('it-fast-ai',fa.checked?'1':'0')}}
 
 // ===== Hard/Brutal AI helpers =====
 function aiBuyHard(p){const cap=P[p].cap,def=pow(S.u.filter(u=>u.l===cap&&u.o===p),false),th=threat(cap,p);

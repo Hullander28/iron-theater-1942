@@ -62,8 +62,8 @@ A.check=check;A.flush=flush;
 setInterval(check,2000);window.addEventListener('online',()=>{load().then(flush).catch(()=>{})});
 // ---- UI hooks ----
 function init(){const nm=$('nm');if(!nm||$('acctbar'))return;const box=document.createElement('div');box.innerHTML=`<hr style="width:240px"><b>Account</b><div id="acctbar" style="width:260px;text-align:center"><small>Loading account…</small></div><button id="a-stats">📊 My stats</button><button id="a-board">🏆 Leaderboard</button>`;
-  box.style.cssText='display:flex;flex-direction:column;align-items:center;gap:9px';const menu=$('menu'),h1=menu.querySelector('h1');
-  (h1&&h1.nextSibling?menu.insertBefore(box,h1.nextSibling.nextSibling||null):menu.appendChild(box));
+  box.style.cssText='display:flex;flex-direction:column;align-items:center;gap:9px';const menu=$('menu');
+  menu.appendChild(box);
   $('a-stats').onclick=stats;$('a-board').onclick=board;
   load().catch(()=>{const el=$('acctbar');if(el)el.innerHTML='<small>Offline – playing as guest. Accounts need internet.</small>'})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
